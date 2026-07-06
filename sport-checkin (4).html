@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>运动打卡</title>
+<style>
+:root{
+  --bg:#f0f0f0;--card:#ffffff;--ink:#333333;--sub:#999999;--line:#ededed;
+  --accent:#8a8f9c;--accent-soft:#e9ebef;--radius:18px;--shadow:0 4px 20px rgba(0,0,0,.06);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;}
+#app{max-width:440px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:90px;}
+.nav{position:sticky;top:0;z-index:20;height:52px;display:flex;align-items:center;justify-content:center;background:var(--bg);backdrop-filter:saturate(1.4) blur(6px);}
+.nav .title{font-size:17px;font-weight:600;}
+.nav .left,.nav .right{position:absolute;top:0;height:52px;display:flex;align-items:center;padding:0 16px;font-size:15px;color:var(--accent);}
+.nav .left{left:0;}.nav .right{right:0;font-weight:500;}
+.nav .back{font-size:22px;line-height:1;}
+.section{padding:0 16px;}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin:14px 0;}
+.card h3{margin:0 0 14px;font-size:15px;font-weight:600;}
+.label{font-size:13px;color:var(--sub);margin:0 0 8px;}
+.req::after{content:" *";color:#c98b7e;}
+.chips{display:flex;flex-wrap:wrap;gap:10px;}
+.chip{padding:10px 16px;border-radius:14px;background:var(--accent-soft);color:#5f6470;font-size:14px;font-weight:500;cursor:pointer;transition:.15s;border:1.5px solid transparent;}
+.chip.active{background:var(--accent);color:#fff;}
+.chip .ic{margin-right:5px;}
+.field{margin:12px 0;}
+.field input,.field select{width:100%;border:none;background:var(--accent-soft);border-radius:12px;padding:13px 14px;font-size:15px;color:var(--ink);outline:none;-webkit-appearance:none;appearance:none;}
+.row2{display:flex;gap:10px;}.row2 .field{flex:1;}
+.inline-unit{position:relative;}
+.inline-unit .u{position:absolute;right:14px;top:64%;transform:translateY(-50%);color:var(--sub);font-size:13px;pointer-events:none;}
+.emoji-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+.emoji-item{aspect-ratio:1/1;border-radius:14px;background:var(--accent-soft);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:.15s;border:1.5px solid transparent;}
+.emoji-item .e{font-size:24px;line-height:1;}
+.emoji-item .t{font-size:9px;color:var(--sub);margin-top:3px;white-space:nowrap;}
+.emoji-item.active{background:#fff;border-color:var(--accent);transform:scale(1.03);}
+.emoji-item.active .t{color:var(--accent);}
+.uploader{display:flex;gap:10px;flex-wrap:wrap;}
+.up-box{width:82px;height:82px;border-radius:14px;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:pointer;border:1.5px dashed #cfd3da;}
+.up-box .plus{font-size:26px;color:var(--sub);}
+.up-box img{width:100%;height:100%;object-fit:cover;}
+.up-box .del{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;}
+.up-box .cap{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.4);color:#fff;font-size:9px;text-align:center;padding:2px 0;}
+.seg{display:flex;background:var(--accent-soft);border-radius:12px;padding:3px;margin-bottom:12px;}
+.seg div{flex:1;text-align:center;padding:9px 0;font-size:13px;border-radius:9px;cursor:pointer;color:#5f6470;font-weight:500;}
+.seg div.active{background:#fff;color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.08);}
+.cal-result{text-align:center;padding:14px 0 2px;}
+.cal-result .num{font-size:34px;font-weight:700;color:var(--accent);}
+.cal-result .unit{font-size:14px;color:var(--sub);margin-left:4px;}
+.cal-fun{text-align:center;font-size:12px;color:var(--sub);margin-top:2px;min-height:16px;}
+.optional-hint{font-size:11px;color:var(--sub);margin:6px 0 2px;}
+.footer{position:fixed;bottom:0;left:0;right:0;max-width:440px;margin:0 auto;padding:12px 16px 20px;background:linear-gradient(180deg,rgba(240,240,240,0),var(--bg) 30%);}
+.btn{width:100%;border:none;background:var(--accent);color:#fff;padding:15px;border-radius:16px;font-size:16px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px rgba(138,143,156,.4);}
+.btn:active{transform:scale(.99);}
+.btn.ghost{background:#fff;color:var(--accent);box-shadow:var(--shadow);}
+.month-card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 16px 20px;margin:14px 0;}
+.month-head{margin-bottom:14px;}
+.month-head .m{font-size:22px;font-weight:700;}
+.month-head .s{font-size:12px;color:var(--sub);margin-top:2px;}
+.cal-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px 6px;}
+.cal-cell{display:flex;flex-direction:column;align-items:center;}
+.cal-cell .d{font-size:12px;margin-bottom:6px;color:#bcbcbc;font-weight:600;}
+.cal-cell.done .d{color:var(--ink);}
+.cal-cell .dot{width:42px;height:42px;border-radius:50%;background:#f2f2f2;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;}
+.cal-cell.done .dot{cursor:pointer;}
+.cal-cell.empty .dot{background:#f6f6f6;}
+/* 本月激励卡 */
+.hero{background:linear-gradient(135deg,#9299a8,#8a8f9c);color:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 20px 22px;margin:14px 0;}
+.hero .h-label{font-size:13px;opacity:.85;}
+.hero .h-num{font-size:38px;font-weight:800;margin:2px 0 2px;letter-spacing:.5px;}
+.hero .h-num small{font-size:15px;font-weight:600;opacity:.9;margin-left:4px;}
+.hero .h-compare{font-size:13px;opacity:.92;margin-top:4px;}
+.hero .h-fun{font-size:13px;opacity:.95;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.25);line-height:1.6;}
+.sheet-mask{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;opacity:0;pointer-events:none;transition:.2s;}
+.sheet-mask.show{opacity:1;pointer-events:auto;}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:440px;margin:0 auto;background:var(--bg);border-radius:22px 22px 0 0;z-index:41;transform:translateY(100%);transition:.28s cubic-bezier(.2,.7,.3,1);max-height:88vh;overflow-y:auto;padding:8px 16px 28px;}
+.sheet.show{transform:translateY(0);}
+.sheet .grip{width:40px;height:4px;background:#d5d5d5;border-radius:2px;margin:8px auto 14px;}
+.detail-top{text-align:center;margin-bottom:6px;}
+.detail-top .date{font-size:15px;color:var(--sub);}
+.detail-top .kcal{font-size:40px;font-weight:700;color:var(--accent);margin-top:4px;}
+.detail-top .kcal small{font-size:15px;color:var(--sub);font-weight:500;}
+.detail-top .meta{font-size:13px;color:var(--sub);margin-top:6px;}
+.detail-top .fun{font-size:12px;color:#b0b0b0;margin-top:4px;}
+.detail-photo img{width:100%;border-radius:16px;display:block;margin:14px 0;}
+.buddy-title{font-size:15px;font-weight:600;margin:16px 0 4px;}
+.buddy-note{font-size:13px;color:#6a6a6a;margin-bottom:10px;}
+.buddy-shots{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;}
+.buddy-shots img{height:180px;border-radius:14px;flex-shrink:0;}
+.empty-state{text-align:center;color:var(--sub);padding:60px 20px;}
+.empty-state .big{font-size:44px;margin-bottom:10px;}
+.page{display:none;}.page.active{display:block;}
+#toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(30,30,30,.92);color:#fff;padding:13px 22px;border-radius:22px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:82%;text-align:center;line-height:1.5;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.hidden{display:none!important;}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ============ 打卡页 ============ -->
+  <div class="page active" id="page-checkin">
+    <div class="nav"><div class="title">运动打卡</div><div class="right" onclick="goHistory()">历史 ▸</div></div>
+    <div class="section">
+      <div class="card"><h3>🕒 运动时间</h3><div class="field"><input type="datetime-local" id="in-time"></div></div>
+      <div class="card"><h3>🏃 锻炼项目</h3>
+        <div class="chips" id="project-chips">
+          <div class="chip" data-p="爬坡"><span class="ic">⛰️</span>爬坡</div>
+          <div class="chip" data-p="跑步"><span class="ic">🏃</span>跑步</div>
+          <div class="chip" data-p="椭圆仪"><span class="ic">🔁</span>椭圆仪</div>
+          <div class="chip" data-p="爬楼"><span class="ic">🪜</span>爬楼</div>
+          <div class="chip" data-p="其他"><span class="ic">✨</span>其他</div>
+        </div>
+      </div>
+      <div class="card"><h3>⏱️ 时长 & 速度</h3>
+        <div class="row2">
+          <div class="field inline-unit"><div class="label req">时长</div><input type="number" id="in-dur" placeholder="0" inputmode="decimal" oninput="calcCalorie()"><span class="u">分钟</span></div>
+          <div class="field inline-unit"><div class="label">速度</div><input type="number" id="in-speed" placeholder="0" inputmode="decimal" oninput="calcCalorie()"><span class="u">km/h</span></div>
+        </div>
+        <div class="row2">
+          <div class="field inline-unit"><div class="label" id="grade-label">坡度</div><input type="number" id="in-grade" placeholder="0" inputmode="decimal" oninput="calcCalorie()"><span class="u" id="grade-unit">%</span></div>
+          <div class="field inline-unit"><div class="label">心率</div><input type="number" id="in-hr" placeholder="选填" inputmode="decimal"><span class="u">bpm</span></div>
+        </div>
+      </div>
+      <div class="card"><h3>🎭 运动心情</h3><div class="emoji-grid" id="emoji-grid"></div></div>
+      <div class="card"><h3>🔥 卡路里</h3>
+        <div class="seg" id="cal-seg"><div class="active" data-mode="auto">自动计算</div><div data-mode="manual">手动上传</div></div>
+        <div id="cal-auto">
+          <div class="optional-hint">以下为选填，不填将用默认值估算（体重65kg / 年龄30）；上方填写的速度、坡度/阻力会参与计算</div>
+          <div class="row2">
+            <div class="field inline-unit"><div class="label">体重</div><input type="number" id="in-weight" placeholder="65" inputmode="decimal" oninput="calcCalorie()"><span class="u">kg</span></div>
+            <div class="field inline-unit"><div class="label">年龄</div><input type="number" id="in-age" placeholder="30" inputmode="decimal" oninput="calcCalorie()"><span class="u">岁</span></div>
+          </div>
+          <div class="cal-result"><span class="num" id="cal-num">0</span><span class="unit">千卡</span></div>
+          <div class="cal-fun" id="cal-fun"></div>
+        </div>
+        <div id="cal-manual" class="hidden">
+          <div class="field inline-unit"><div class="label">直接填写消耗的卡路里</div><input type="number" id="in-cal-manual" placeholder="0" inputmode="decimal"><span class="u">千卡</span></div>
+        </div>
+      </div>
+      <div class="card"><h3>📸 运动打卡照</h3><div class="label">上传 1 张本次运动打卡照片</div><div class="uploader" id="up-main"></div></div>
+      <div class="card"><h3>🎬 当日运动陪伴搭子</h3><div class="label">1-2张运动搭子纪念（视频或音乐截屏 / 朋友 / 老张老李）</div>
+        <div class="uploader" id="up-buddy"></div>
+        <div class="field" style="margin-top:14px;"><input type="text" id="in-note" placeholder="写句话记录一下～（选填，如：边跑边看《狂飙》第8集）"></div>
+      </div>
+    </div>
+    <div class="footer"><button class="btn" onclick="saveRecord()">✓ 完成打卡</button></div>
+  </div>
+  <!-- ============ 历史页 ============ -->
+  <div class="page" id="page-history">
+    <div class="nav"><div class="left" onclick="goCheckin()"><span class="back">‹</span></div><div class="title">运动足迹</div><div class="right" onclick="goCheckin()">＋ 打卡</div></div>
+    <div class="section" id="history-body"></div>
+  </div>
+</div>
+<div class="sheet-mask" id="sheet-mask" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet"><div class="grip"></div><div id="sheet-content"></div></div>
+<div id="toast"></div>
+<script>
+const EMOJIS=[
+  {e:'💪',t:'加满油'},{e:'😤',t:'拼了'},{e:'🥵',t:'累瘫'},{e:'😌',t:'很放松'},{e:'🔥',t:'状态爆棚'},
+  {e:'😑',t:'硬撑'},{e:'🥳',t:'超开心'},{e:'😮‍💨',t:'喘不过气'},{e:'🧘',t:'很平静'},{e:'🤕',t:'有点伤'}
+];
+const MET_BASE={'跑步':9.8,'爬坡':7.0,'椭圆仪':5.0,'爬楼':8.8,'其他':6.0};
+// 各项目第三字段的标签与单位（爬坡/跑步/其他=坡度%，椭圆仪=阻力档，爬楼=层数层）
+const GRADE_CONF={
+  '爬坡':{label:'坡度',unit:'%'},'跑步':{label:'坡度',unit:'%'},'其他':{label:'坡度',unit:'%'},
+  '椭圆仪':{label:'阻力',unit:'档'},'爬楼':{label:'层数',unit:'层'}
+};
+// 卡路里趣味换算表（1份约含的千卡）
+const FUN_ITEMS=[
+  {n:'颗小笼包',k:35},{n:'块巧克力',k:110},{n:'罐可乐',k:140},{n:'碗米饭',k:200},
+  {n:'个鸡蛋',k:75},{n:'杯奶茶',k:350},{n:'根冰淇淋',k:150},{n:'块蛋糕',k:280}
+];
+function funText(kcal){
+  if(!kcal||kcal<=0) return '';
+  // 选一个能凑出合适份数的item（份数在1~30之间优先）
+  let best=null;
+  for(const it of FUN_ITEMS){const c=kcal/it.k;if(c>=1){if(!best||Math.abs(c-3)<Math.abs(best.c-3)) best={it,c};}}
+  if(!best) best={it:FUN_ITEMS[0],c:kcal/FUN_ITEMS[0].k};
+  const cnt=Math.max(1,Math.round(best.c));
+  return `约等于消耗了 ${cnt} ${best.it.n}`;
+}
+let state={project:'',emoji:null,calMode:'auto',mainPhoto:null,buddyPhotos:[]};
+const KEY='sport_checkin_records_v1';
+function loadRecords(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
+function saveRecords(r){localStorage.setItem(KEY,JSON.stringify(r))}
+function initEmoji(){
+  const g=document.getElementById('emoji-grid');
+  g.innerHTML=EMOJIS.map((m,i)=>`<div class="emoji-item" data-i="${i}"><div class="e">${m.e}</div><div class="t">${m.t}</div></div>`).join('');
+  g.querySelectorAll('.emoji-item').forEach(el=>{el.onclick=()=>{g.querySelectorAll('.emoji-item').forEach(x=>x.classList.remove('active'));el.classList.add('active');state.emoji=+el.dataset.i;};});
+}
+function initProject(){document.querySelectorAll('#project-chips .chip').forEach(el=>{el.onclick=()=>{document.querySelectorAll('#project-chips .chip').forEach(x=>x.classList.remove('active'));el.classList.add('active');state.project=el.dataset.p;updateGradeField();calcCalorie();};});}
+function updateGradeField(){
+  const conf=GRADE_CONF[state.project]||{label:'坡度',unit:'%'};
+  document.getElementById('grade-label').textContent=conf.label;
+  document.getElementById('grade-unit').textContent=conf.unit;
+}
+function initTime(){const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());document.getElementById('in-time').value=d.toISOString().slice(0,16);}
+function initSeg(){document.querySelectorAll('#cal-seg div').forEach(el=>{el.onclick=()=>{document.querySelectorAll('#cal-seg div').forEach(x=>x.classList.remove('active'));el.classList.add('active');state.calMode=el.dataset.mode;document.getElementById('cal-auto').classList.toggle('hidden',state.calMode!=='auto');document.getElementById('cal-manual').classList.toggle('hidden',state.calMode!=='manual');};});}
+function computeMET(){
+  let met=MET_BASE[state.project]||6.0;
+  const speed=parseFloat(document.getElementById('in-speed').value)||0;
+  const g=parseFloat(document.getElementById('in-grade').value)||0;
+  if(speed>0) met += (speed-6)*0.6;
+  // 第三字段修正：坡度%→×0.4；椭圆仪阻力档→×0.5；爬楼层数按幅度很小忽略强度修正（层数更多是记录量）
+  if(g>0){
+    if(state.project==='椭圆仪') met += g*0.5;
+    else if(state.project==='爬楼') met += 0; // 层数不改强度
+    else met += g*0.4;
+  }
+  return Math.max(2, met);
+}
+function calcCalorie(){
+  const dur=parseFloat(document.getElementById('in-dur').value)||0;
+  const weight=parseFloat(document.getElementById('in-weight').value)||65;
+  const met=computeMET();
+  const kcal=Math.round(met*weight*(dur/60));
+  document.getElementById('cal-num').textContent=kcal;
+  document.getElementById('cal-fun').textContent=funText(kcal);
+  return kcal;
+}
+function getFinalCalorie(){if(state.calMode==='manual') return Math.round(parseFloat(document.getElementById('in-cal-manual').value)||0);return calcCalorie();}
+function renderUploaders(){
+  const m=document.getElementById('up-main');
+  m.innerHTML = state.mainPhoto?`<div class="up-box"><img src="${state.mainPhoto}"><div class="del" onclick="delMain(event)">×</div></div>`:`<div class="up-box" onclick="pickMain()"><div class="plus">＋</div></div>`;
+  const b=document.getElementById('up-buddy');
+  let html=state.buddyPhotos.map((p,i)=>`<div class="up-box"><img src="${p}"><div class="del" onclick="delBuddy(${i},event)">×</div><div class="cap">搭子${i+1}</div></div>`).join('');
+  if(state.buddyPhotos.length<2) html+=`<div class="up-box" onclick="pickBuddy()"><div class="plus">＋</div></div>`;
+  b.innerHTML=html;
+}
+function fileToDataURL(cb){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.onchange=()=>{const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f);};inp.click();}
+function pickMain(){fileToDataURL(d=>{state.mainPhoto=d;renderUploaders();});}
+function delMain(e){e.stopPropagation();state.mainPhoto=null;renderUploaders();}
+function pickBuddy(){fileToDataURL(d=>{if(state.buddyPhotos.length<2){state.buddyPhotos.push(d);renderUploaders();}});}
+function delBuddy(i,e){e.stopPropagation();state.buddyPhotos.splice(i,1);renderUploaders();}
+function toast(msg){const t=document.getElementById('toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2400);}
+function saveRecord(){
+  const time=document.getElementById('in-time').value;
+  const dur=parseFloat(document.getElementById('in-dur').value)||0;
+  if(!time){toast('请选择运动时间');return;}
+  if(!state.project){toast('请选择锻炼项目');return;}
+  if(dur<=0){toast('请填写运动时长');return;}
+  if(state.emoji===null){toast('选个运动心情吧～');return;}
+  const conf=GRADE_CONF[state.project]||{label:'坡度',unit:'%'};
+  const rec={
+    id:Date.now(),time,date:time.slice(0,10),project:state.project,duration:dur,
+    speed:parseFloat(document.getElementById('in-speed').value)||0,
+    grade:parseFloat(document.getElementById('in-grade').value)||0,
+    gradeLabel:conf.label,gradeUnit:conf.unit,
+    hr:parseFloat(document.getElementById('in-hr').value)||0,
+    weight:parseFloat(document.getElementById('in-weight').value)||65,
+    age:parseFloat(document.getElementById('in-age').value)||30,
+    emoji:state.emoji,calorie:getFinalCalorie(),mainPhoto:state.mainPhoto,
+    buddyPhotos:state.buddyPhotos.slice(),note:document.getElementById('in-note').value.trim()
+  };
+  const recs=loadRecords();recs.push(rec);saveRecords(recs);
+  const fun=funText(rec.calorie);
+  toast(`打卡成功 🎉<br><span style="font-size:13px;opacity:.85">本次消耗 ${rec.calorie} 千卡${fun?'，'+fun:''}</span>`);
+  resetForm();setTimeout(goHistory,1100);
+}
+function resetForm(){
+  state={project:'',emoji:null,calMode:'auto',mainPhoto:null,buddyPhotos:[]};
+  ['in-dur','in-speed','in-grade','in-hr','in-weight','in-age','in-cal-manual','in-note'].forEach(id=>document.getElementById(id).value='');
+  document.querySelectorAll('#project-chips .chip,.emoji-item').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('#cal-seg div').forEach((x,i)=>x.classList.toggle('active',i===0));
+  state.calMode='auto';
+  document.getElementById('cal-auto').classList.remove('hidden');
+  document.getElementById('cal-manual').classList.add('hidden');
+  document.getElementById('cal-num').textContent='0';document.getElementById('cal-fun').textContent='';
+  document.getElementById('grade-label').textContent='坡度';document.getElementById('grade-unit').textContent='%';
+  initTime();renderUploaders();
+}
+function goHistory(){document.getElementById('page-checkin').classList.remove('active');document.getElementById('page-history').classList.add('active');renderHistory();window.scrollTo(0,0);}
+function goCheckin(){document.getElementById('page-history').classList.remove('active');document.getElementById('page-checkin').classList.add('active');window.scrollTo(0,0);}
+function renderHistory(){
+  const recs=loadRecords();const body=document.getElementById('history-body');
+  if(!recs.length){body.innerHTML=`<div class="empty-state"><div class="big">🗓️</div>还没有运动记录<br>去打个卡吧～</div>`;return;}
+  const byDate={};recs.forEach(r=>{byDate[r.date]=byDate[r.date]||[];byDate[r.date].push(r);});
+  const months=new Set();recs.forEach(r=>{months.add(r.date.slice(0,7));});
+  const monthList=[...months].sort().reverse();
+  // ==== 本月激励卡 ====
+  const now=new Date();const curYM=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const prev=new Date(now.getFullYear(),now.getMonth()-1,1);const prevYM=`${prev.getFullYear()}-${String(prev.getMonth()+1).padStart(2,'0')}`;
+  const curKcal=recs.filter(r=>r.date.slice(0,7)===curYM).reduce((s,r)=>s+r.calorie,0);
+  const prevKcal=recs.filter(r=>r.date.slice(0,7)===prevYM).reduce((s,r)=>s+r.calorie,0);
+  const curCnt=recs.filter(r=>r.date.slice(0,7)===curYM).length;
+  let compare='';
+  if(prevKcal>0){const diff=curKcal-prevKcal;
+    compare = diff>=0?`比上月多消耗了 ${diff} 千卡 📈，继续保持！`:`比上月少了 ${Math.abs(diff)} 千卡，加把劲 💪`;
+  }else{compare='上月还没有记录，这个月是新的开始 ✨';}
+  const hero=`<div class="hero">
+    <div class="h-label">本月累计消耗（${now.getMonth()+1}月 · ${curCnt}次运动）</div>
+    <div class="h-num">${curKcal}<small>千卡</small></div>
+    <div class="h-compare">${compare}</div>
+    ${curKcal>0?`<div class="h-fun">🍚 ${funText(curKcal)}<br>🏃 相当于持续跑步约 ${Math.round(curKcal/600*60)} 分钟的运动量</div>`:''}
+  </div>`;
+  const totalKcal=recs.reduce((s,r)=>s+r.calorie,0);
+  let html=hero+`<div style="padding:2px 4px 0;color:var(--sub);font-size:13px;">历史共 ${recs.length} 次打卡 · 累计消耗 ${totalKcal} 千卡</div>`;
+  monthList.forEach(ym=>{
+    const [y,m]=ym.split('-').map(Number);
+    const daysInMonth=new Date(y,m,0).getDate();
+    const monthRecs=recs.filter(r=>r.date.slice(0,7)===ym);
+    const mKcal=monthRecs.reduce((s,r)=>s+r.calorie,0);
+    let cells='';
+    for(let d=daysInMonth;d>=1;d--){
+      const ds=`${ym}-${String(d).padStart(2,'0')}`;const dayRecs=byDate[ds];
+      if(dayRecs){const last=dayRecs[dayRecs.length-1];
+        cells+=`<div class="cal-cell done" onclick="openDetail(${last.id})"><div class="d">${d}</div><div class="dot">${EMOJIS[last.emoji].e}</div></div>`;
+      }else{cells+=`<div class="cal-cell empty"><div class="d">${d}</div><div class="dot"></div></div>`;}
+    }
+    html+=`<div class="month-card"><div class="month-head"><div class="m">${m}月</div><div class="s">${monthRecs.length} 次运动 · ${mKcal} 千卡</div></div><div class="cal-grid">${cells}</div></div>`;
+  });
+  body.innerHTML=html;
+}
+function openDetail(id){
+  const rec=loadRecords().find(r=>r.id===id);if(!rec)return;
+  const wd=['周日','周一','周二','周三','周四','周五','周六'][new Date(rec.time).getDay()];
+  const t=rec.time.replace('T',' ');
+  let extra=[`${rec.project}`,`${rec.duration}分钟`];
+  if(rec.speed)extra.push(`${rec.speed}km/h`);
+  if(rec.grade)extra.push(`${rec.gradeLabel||'坡度'}${rec.grade}${rec.gradeUnit||'%'}`);
+  if(rec.hr)extra.push(`心率${rec.hr}`);
+  const fun=funText(rec.calorie);
+  let html=`<div class="detail-top"><div class="date">${t} · ${wd}</div><div class="kcal">${rec.calorie}<small> 千卡</small></div>${fun?`<div class="fun">${fun}</div>`:''}<div class="meta">${EMOJIS[rec.emoji].e} ${EMOJIS[rec.emoji].t} · ${extra.join(' · ')}</div></div>`;
+  if(rec.mainPhoto) html+=`<div class="detail-photo"><img src="${rec.mainPhoto}"></div>`;
+  html+=`<div class="buddy-title">🎬 当日运动陪伴搭子</div>`;
+  if(rec.note) html+=`<div class="buddy-note">${rec.note.replace(/</g,'&lt;')}</div>`;
+  if(rec.buddyPhotos&&rec.buddyPhotos.length){html+=`<div class="buddy-shots">${rec.buddyPhotos.map(p=>`<img src="${p}">`).join('')}</div>`;}
+  else{html+=`<div class="buddy-note" style="color:#bbb">这天没有上传陪伴纪念～</div>`;}
+  html+=`<div style="margin-top:22px;"><button class="btn ghost" onclick="delRecord(${rec.id})">删除这条记录</button></div>`;
+  document.getElementById('sheet-content').innerHTML=html;
+  document.getElementById('sheet-mask').classList.add('show');document.getElementById('sheet').classList.add('show');
+}
+function closeSheet(){document.getElementById('sheet-mask').classList.remove('show');document.getElementById('sheet').classList.remove('show');}
+function delRecord(id){if(!confirm('确定删除这条运动记录吗？'))return;saveRecords(loadRecords().filter(r=>r.id!==id));closeSheet();renderHistory();toast('已删除');}
+initEmoji();initProject();initTime();initSeg();renderUploaders();
+</script>
+</body>
+</html>
